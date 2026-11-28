@@ -2,8 +2,7 @@
    Meivi games: the player's account.
    Sign-in is the player's account of the shop meivi.bg (config.js, "account"): the phone goes to the shop's
    sign-in page for the games and comes back with a short proof, the games' server checks it and gives this
-   phone a long session. While the move from Shopify lasts the old way (the account of the Shopify store) is
-   still here: account.provider says which one a player gets, and ?vhod=meivi in the address tries the new one.
+   phone a long session.
    The server keeps what the player owns: credits, opened games, "all games" passes.
 
    Game keys: "s:<id>" a game for one phone (1 credit), "m:<id>" a multiplayer game (2 credits).
@@ -12,23 +11,21 @@
    ===================================================================== */
 (function () {
   const CFG = MEIVI.config, A = CFG.account, T = MEIVI.ui, X = T.account;
-  if (!A || !(A.client || A.login) || !A.server || !X || typeof location === "undefined") return;
-  const AUTH = "https://shopify.com/authentication/" + A.shop;
+  if (!A || !A.login || !A.server || !X || typeof location === "undefined") return;
   const HERE = location.origin + "/";
-  /* The shop's sign-in page, when this player signs in through the shop. A local copy of the app may be
-     pointed at a local copy of the shop: ?vhod=http://localhost:<port>/igri-vhod/ */
+  /* The shop's sign-in page. A local copy of the app may be pointed at a local copy of the shop:
+     ?vhod=http://localhost:<port>/igri-vhod/ */
   const LOGIN = (() => {
     let v = null;
     try { v = new URLSearchParams(location.search).get("vhod"); if (v) sessionStorage.setItem("meivi.vhod", v); else v = sessionStorage.getItem("meivi.vhod"); } catch (e) {}
-    if (v && location.hostname === "localhost" && /^http:\/\/localhost:\d+\//.test(v)) return v;
-    return A.login && (A.provider === "meivi" || v === "meivi") ? A.login : "";
+    return v && location.hostname === "localhost" && /^http:\/\/localhost:\d+\//.test(v) ? v : A.login;
   })();
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const box = (store, key, v) => { try { if (v === undefined) return store.getItem(key); if (v === null) store.removeItem(key); else store.setItem(key, v); } catch (e) {} return null; };
   const keep = v => box(localStorage, "meivi.account", v === null ? null : JSON.stringify(v));
-  const st = { token: null, id: null, account: null, sheet: false, busy: false, error: "", sure: "" };
-  try { const s = JSON.parse(box(localStorage, "meivi.account") || "null"); if (s && s.token) Object.assign(st, { token: s.token, id: s.id || null, account: s.account || null }); } catch (e) {}
-  const save = () => keep(st.token ? { token: st.token, id: st.id, account: st.account } : null);
+  const st = { token: null, account: null, sheet: false, busy: false, error: "", sure: "" };
+  try { const s = JSON.parse(box(localStorage, "meivi.account") || "null"); if (s && s.token) Object.assign(st, { token: s.token, account: s.account || null }); } catch (e) {}
+  const save = () => keep(st.token ? { token: st.token, account: st.account } : null);
   const redraw = () => { if (MEIVI.app && MEIVI.app.redraw) MEIVI.app.redraw(); };
 
   /* Trying the locks before they are switched on for everyone: add ?locks=1 to the address once. */
@@ -41,7 +38,7 @@
   async function api(path, method, body) {
     const r = await fetch(A.server + "/" + path, { method: method || "GET", headers: Object.assign({ "Content-Type": "application/json" }, st.token ? { Authorization: "Bearer " + st.token } : {}), body: body ? JSON.stringify(body) : undefined });
     const d = await r.json().catch(() => ({}));
-    if (r.status === 401 && d.error === "signed_out") { Object.assign(st, { token: null, id: null, account: null }); save(); }
+    if (r.status === 401 && d.error === "signed_out") { Object.assign(st, { token: null, account: null }); save(); }
     if (!r.ok) throw new Error(d.error || "server");
     return d;
   }
@@ -50,47 +47,27 @@
 
   /* Off to the sign-in page. "back" says where to return the player afterwards. */
   async function signIn(back) {
-    const verifier = random(48), state = random(16), nonce = random(16);
+    const verifier = random(48), state = random(16);
     const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-    if (LOGIN) {
-      box(sessionStorage, "meivi.signin", JSON.stringify({ verifier, state, back: back || null, shop: true }));
-      location.assign(LOGIN + "?" + new URLSearchParams({ challenge, state, return: HERE }));
-      return;
-    }
-    box(sessionStorage, "meivi.signin", JSON.stringify({ verifier, state, nonce, back: back || null }));
-    location.assign(AUTH + "/oauth/authorize?" + new URLSearchParams({ client_id: A.client, response_type: "code", redirect_uri: HERE,
-      scope: "openid email customer-account-api:full", state, nonce, code_challenge: challenge, code_challenge_method: "S256", locale: CFG.lang }));
+    box(sessionStorage, "meivi.signin", JSON.stringify({ verifier, state, back: back || null }));
+    location.assign(LOGIN + "?" + new URLSearchParams({ challenge, state, return: HERE }));
   }
-  /* Back from the store with a one-time code: swap it at the store, then show the proof to the games' server. */
+  /* Back from the shop with its proof (in the part of the address after #): the games' server checks it. */
   async function finish(code, state) {
     const p = JSON.parse(box(sessionStorage, "meivi.signin") || "null");
     box(sessionStorage, "meivi.signin", null);
     if (!p || p.state !== state) throw new Error("state");
-    const r = await fetch(AUTH + "/oauth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "authorization_code", client_id: A.client, redirect_uri: HERE, code, code_verifier: p.verifier }) });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.access_token || !d.id_token) throw new Error("store");
-    const s = await api("session", "POST", { id_token: d.id_token, access_token: d.access_token, nonce: p.nonce });
-    Object.assign(st, { token: s.token, id: d.id_token, account: s.account }); save();
-    return p.back;
-  }
-  /* Back from the shop with its proof (in the part of the address after #): the games' server checks it. */
-  async function finishShop(code, state) {
-    const p = JSON.parse(box(sessionStorage, "meivi.signin") || "null");
-    box(sessionStorage, "meivi.signin", null);
-    if (!p || !p.shop || p.state !== state) throw new Error("state");
     const s = await api("session", "POST", { code, verifier: p.verifier });
-    Object.assign(st, { token: s.token, id: null, account: s.account }); save();
+    Object.assign(st, { token: s.token, account: s.account }); save();
     return p.back;
   }
   async function refresh() { if (!st.token) return; try { st.account = (await api("me")).account; save(); } catch (e) {} redraw(); }
+  /* Out of the games on this phone. The shop keeps its own sign-in: another person picks their account on the
+     shop's page ("Смени профила") the next time somebody signs in here. */
   async function signOut() {
-    const id = st.id;
     try { await api("signout", "POST", {}); } catch (e) {}
-    Object.assign(st, { token: null, id: null, account: null, sheet: false }); save();
-    /* Also out of the Shopify store's own sign-in, so that another person can sign in on this phone.
-       (A player who signed in through meivi.bg picks the account on the shop's page: "Смени профила".) */
-    if (id && !LOGIN) location.assign(AUTH + "/logout?" + new URLSearchParams({ id_token_hint: id, post_logout_redirect_uri: HERE })); else redraw();
+    Object.assign(st, { token: null, account: null, sheet: false }); save();
+    redraw();
   }
   async function unlock(key) {
     st.busy = true; st.error = ""; redraw();
@@ -167,21 +144,17 @@
     if (act === "a-unlock") { const key = b.dataset.g; if (st.sure !== key) { st.sure = key; return true; } unlock(key); return true; }
     return false;
   }
-  /* Opening the app: coming back from the store's sign-in page, or simply asking the server what is new. */
+  /* Opening the app: coming back from the shop's sign-in page, or simply asking the server what is new. */
   function boot() {
-    let p, h; try { p = new URLSearchParams(location.search); h = new URLSearchParams(location.hash.slice(1)); } catch (e) { return; }
+    let h; try { h = new URLSearchParams(location.hash.slice(1)); } catch (e) { return; }
     const done = back => { st.busy = false; if (back && MEIVI.app.open) MEIVI.app.open(back); else redraw(); };
     const fail = () => { st.busy = false; st.error = X.failed; redraw(); };
     if (h.get("code") && h.get("state") && box(sessionStorage, "meivi.signin")) {
       st.busy = true;
-      finishShop(h.get("code"), h.get("state")).then(done).catch(fail);
-      try { history.replaceState(null, "", HERE); } catch (e) {}
-    } else if (p.get("code") && p.get("state") && box(sessionStorage, "meivi.signin")) {
-      st.busy = true;
-      finish(p.get("code"), p.get("state")).then(done).catch(fail);
+      finish(h.get("code"), h.get("state")).then(done).catch(fail);
       try { history.replaceState(null, "", HERE); } catch (e) {}
     } else {
-      if (p.get("error") || p.get("code") || h.get("code")) { try { history.replaceState(null, "", HERE); } catch (e) {} }
+      if (h.get("code")) { try { history.replaceState(null, "", HERE); } catch (e) {} }
       refresh();
     }
     loadScores();
