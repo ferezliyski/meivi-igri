@@ -26,7 +26,7 @@ MEIVI.config = {
      server = the function that keeps credits and opened games, store = address of the shop,
      shopPath = where credits and games are sold, gamePath = page of one game ({id} is its id). */
   account: {
-    provider: "shopify",
+    provider: "meivi",
     login: "https://meivi.bg/igri-vhod/",
     shop: "111310799180",
     client: "17260a06-03bc-4073-be38-bb5af6b68aaa",

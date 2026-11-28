@@ -90,7 +90,7 @@
     Object.assign(st, { token: null, id: null, account: null, sheet: false }); save();
     /* Also out of the Shopify store's own sign-in, so that another person can sign in on this phone.
        (A player who signed in through meivi.bg picks the account on the shop's page: "Смени профила".) */
-    if (id) location.assign(AUTH + "/logout?" + new URLSearchParams({ id_token_hint: id, post_logout_redirect_uri: HERE })); else redraw();
+    if (id && !LOGIN) location.assign(AUTH + "/logout?" + new URLSearchParams({ id_token_hint: id, post_logout_redirect_uri: HERE })); else redraw();
   }
   async function unlock(key) {
     st.busy = true; st.error = ""; redraw();
