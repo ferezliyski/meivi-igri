@@ -836,6 +836,8 @@ try{ const p = sessionStorage.getItem("meivi.screen"); if(p){ sessionStorage.rem
 try{ render(); }catch(e){ app.textContent = T.loadError(e.message); }
 if(window.MROOM) MROOM.boot();
 if(window.MACC) MACC.boot();
+/* A link from the shop (meivi.bg/igri/) opens a game straight away: ?igra=s:<id> or ?igra=m:<id>. */
+try{ const k = new URLSearchParams(location.search).get("igra"); if(k && /^[sm]:[a-z0-9]+$/.test(k)){ history.replaceState(null, "", location.pathname + location.hash); MEIVI.app.open(k); } }catch(e){}
 try{
   window.claude?.hot?.snapshot?.(() => S);
   window.claude?.hot?.ready?.(d => { try{ if(d && d.screen && Array.isArray(d.players)){ S = Object.assign(S, d); render(); } }catch(e){} });
