@@ -674,6 +674,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cbk-got{font-size:13.5px;font-weight:700;color:#B8700C}
 .gate{background:rgba(255,255,255,.72);border-radius:24px;padding:16px}
 .gate a.btn,.sheet a.btn{display:block;text-align:center;text-decoration:none}
+.gate .note.soon,.sheet .note.soon{display:block;margin:0;padding:12px 14px;border:1px dashed rgba(0,0,0,.22);border-radius:16px;text-align:center;font-weight:600}
 /* A locked game is a little grey, so that the games a player owns stand out. */
 .tile.locked{filter:grayscale(.9);opacity:.68;box-shadow:0 6px 16px -12px rgba(60,40,40,.35)}
 h2.mid{text-align:center}
@@ -794,7 +795,7 @@ textarea{font:inherit;color:inherit}
 <script>
   /* One label for the whole release. Change it whenever any file below changes,
      so that no phone mixes old and new files. */
-  var MEIVI_RELEASE = "2026-11-28h";
+  var MEIVI_RELEASE = "2026-11-28i";
   document.write(["config.js", "catalog.js"].map(function (f) { return '<script src="' + f + '?v=' + MEIVI_RELEASE + '"><\/script>'; }).join(""));
 </script>
 <script>

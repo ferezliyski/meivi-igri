@@ -102,7 +102,11 @@
   }
 
   /* ---------- what is drawn ---------- */
-  const shop = path => A.store + (path || A.shopPath || "");
+  /* Where credits and games are bought. While account.store is empty nothing is sold yet: in place of the
+     "buy" buttons stands one line, "coming soon". */
+  const shop = path => A.store ? A.store + (path || A.shopPath || "") : "";
+  const buy = (label, path, cls) => shop(path) ? `<a class="btn${cls || ""}" href="${esc(shop(path))}" target="_blank" rel="noopener">${esc(label)}</a>` : "";
+  const soon = () => A.store ? "" : `<p class="note soon">${esc(X.buySoon)}</p>`;
   /* The small button on the first screen. */
   function button() {
     return st.account ? `<button class="wallet" data-act="a-open" aria-label="${esc(X.title + ": " + X.credits(st.account.credits))}"><span class="coin" aria-hidden="true"></span><b>${esc(st.account.credits)}</b><i class="wsep" aria-hidden="true"></i><small>${esc(X.profile)}</small></button>`
@@ -110,15 +114,15 @@
   }
   /* In place of "start": what a player must do to open a locked game. */
   function gate(key, back) {
-    const c = cost(key), a = st.account, buy = `<a class="btn ghost" href="${esc(shop(A.gamePath && key[0] === "s" ? A.gamePath.replace("{id}", key.slice(2)) : ""))}" target="_blank" rel="noopener">${esc(X.buyGame)}</a>`;
+    const c = cost(key), a = st.account, game = buy(X.buyGame, A.gamePath && key[0] === "s" ? A.gamePath.replace("{id}", key.slice(2)) : "", " ghost");
     const head = `<p class="flash">🔒 ${esc(X.locked)}</p>${st.error ? `<p class="flash">${esc(st.error)}</p>` : ""}`;
-    if (!a) return `<section class="stack gate">${head}<p class="note">${esc(X.signInToPlay)}</p>
-      <button class="btn" data-act="a-in" data-back="${esc(back || "")}">${esc(X.signIn)}</button>${buy}</section>`;
+    if (!a) return `<section class="stack gate">${head}<p class="note">${esc(A.store ? X.signInToPlay : X.signInToUnlock)}</p>
+      <button class="btn" data-act="a-in" data-back="${esc(back || "")}">${esc(X.signIn)}</button>${game}</section>`;
     if (a.credits >= c) return `<section class="stack gate">${head}
       <button class="btn" data-act="a-unlock" data-g="${esc(key)}" ${st.busy ? "disabled" : ""}>${esc(st.sure === key ? X.sure : X.unlockWith(c))}</button>
       <p class="note">${esc(X.youHave(a.credits))}</p></section>`;
     return `<section class="stack gate">${head}<p class="note">${esc(X.needMore(c, a.credits))}</p>
-      <a class="btn" href="${esc(shop())}" target="_blank" rel="noopener">${esc(X.buyCredits)}</a>${buy}</section>`;
+      ${buy(X.buyCredits)}${game}${soon()}</section>`;
   }
   /* The account window. */
   function overlay() {
@@ -150,7 +154,7 @@
       </section>
       ${owned.length ? `<div class="owned">${owned.map(t => `<span>✓ ${esc(t)}</span>`).join("")}</div>` : ""}
       ${shopping}
-      <a class="btn" href="${esc(shop())}" target="_blank" rel="noopener">${esc(X.buyCredits)}</a>
+      ${buy(X.buyCredits)}${soon()}
       <div class="row"><button class="btn ghost" data-act="a-out">${esc(X.signOut)}</button><button class="btn ghost" data-act="a-close">${esc(X.close)}</button></div>
     </div></div>`;
   }

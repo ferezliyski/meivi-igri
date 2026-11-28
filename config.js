@@ -24,16 +24,17 @@ MEIVI.config = {
      (the old way, the account of the Shopify store: shop = number of the store, client = the id the
      Headless channel gives for this site; both go away with the store),
      server = the function that keeps credits and opened games, store = address of the shop,
-     shopPath = where credits and games are sold, gamePath = page of one game ({id} is its id). */
+     shopPath = where credits and games are sold, gamePath = page of one game ({id} is its id).
+     While store is empty nothing is sold yet and the app says "coming soon" in place of the buy buttons. */
   account: {
     provider: "meivi",
     login: "https://meivi.bg/igri-vhod/",
     shop: "111310799180",
     client: "17260a06-03bc-4073-be38-bb5af6b68aaa",
     server: "https://gjmqkvzfoxgihsrliqrn.supabase.co/functions/v1/igri",
-    store: "https://h1g3z2-7b.myshopify.com",
-    shopPath: "/collections/digitalni-igri",
-    gamePath: "/products/igra-{id}"
+    store: "",
+    shopPath: "",
+    gamePath: ""
   },
 
   /* false = every game is open for everyone.

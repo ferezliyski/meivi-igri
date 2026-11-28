@@ -277,10 +277,13 @@ MEIVI.ui = {
     opened: n => n === 1 ? "Отключена игра: 1" : `Отключени игри: ${n}`,
     buyCredits: "Купи кредити",
     buyGame: "Купи от магазина",
+    /* while nothing is sold yet (config account.store is empty): one line in place of the buy buttons */
+    buySoon: "Купуването на кредити идва скоро.",
     signOut: "Изход",
     close: "Затвори",
     locked: "Тази игра е заключена",
     signInToPlay: "Влез в профила си, за да я отключиш с кредит, или я купи от магазина.",
+    signInToUnlock: "Влез в профила си, за да я отключиш с кредит.",
     unlockWith: n => n === 1 ? "Отключи с 1 кредит" : `Отключи с ${n} кредита`,
     sure: "Сигурно ли е? Докосни пак",
     youHave: n => n === 1 ? "Имаш 1 кредит." : `Имаш ${n} кредита.`,
