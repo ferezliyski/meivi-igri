@@ -22,6 +22,7 @@ MEIVI.config = {
   /* Sign-in and ownership. The player signs in with their account of the shop meivi.bg:
      login = the shop's sign-in page for the games,
      server = the function that keeps credits and opened games,
+     shop = the address of the shop, for the small link in the card "credits for shopping" (empty = no link),
      pay = the shop's page that takes the payment for credits bought here (the player picks the number in the app
            and pays there, so every sale is an order of the shop); while it is empty nothing is sold and the app
            says "coming soon" in place of the buy button,
@@ -31,6 +32,7 @@ MEIVI.config = {
   account: {
     login: "https://meivi.bg/igri-vhod/",
     server: "https://gjmqkvzfoxgihsrliqrn.supabase.co/functions/v1/igri",
+    shop: "https://meivi.bg/",
     pay: "https://meivi.bg/igri/plashtane/",
     price: { first: 299, factor: 0.9, floor: 50 }
   },

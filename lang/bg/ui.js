@@ -265,9 +265,11 @@ MEIVI.ui = {
     how: "Игра за един телефон се отключва с 1 кредит.\nМултиплеър игра се отключва с 2 кредита.",
     walletLabel: "Кредити за игри",
     money: cents => { const v = (cents / 100).toFixed(2).replace(".", ",").replace(/,00$/, ""); return `${v} €`; },
-    /* credits for shopping in the store: 1 for every 50 € of products, added up over all orders */
+    /* credits for shopping in the store: 1 for every full step of products (the server says how much, 30 €),
+       added up over all orders; "shop" is the small link to the store in the corner of the card */
     cashback: {
       title: "Кредити от покупки",
+      shop: "Към магазина",
       how: step => `На всеки ${step} пазаруване в магазина получаваш 1 кредит за игри.`,
       of: (have, step) => `${have} от ${step}`,
       left: rest => `Още ${rest} до кредит`,

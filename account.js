@@ -185,7 +185,7 @@
     if (C && k && k.step > 0) {
       const into = k.spent % k.step, pct = Math.round(into / k.step * 100);
       shopping = `<section class="cbk">
-        <p class="cbk-h"><span aria-hidden="true">🛍️</span><b>${esc(C.title)}</b></p>
+        <p class="cbk-h"><span aria-hidden="true">🛍️</span><b>${esc(C.title)}</b>${A.shop && C.shop ? `<a class="cbk-shop" href="${esc(A.shop)}" target="_blank" rel="noopener">${esc(C.shop)} <span aria-hidden="true">›</span></a>` : ""}</p>
         <p class="note">${esc(C.how(X.money(k.step)))}</p>
         <div class="cbk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${k.step}" aria-valuenow="${into}" aria-label="${esc(C.title)}"><i style="width:${pct}%"></i></div>
         <p class="cbk-row"><span>${esc(C.of(X.money(into), X.money(k.step)))}</span><b>${esc(C.left(X.money(k.step - into)))}</b></p>
