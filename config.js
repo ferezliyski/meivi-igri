@@ -21,15 +21,18 @@ MEIVI.config = {
 
   /* Sign-in and ownership. The player signs in with their account of the shop meivi.bg:
      login = the shop's sign-in page for the games,
-     server = the function that keeps credits and opened games, store = address of the shop,
-     shopPath = where credits and games are sold, gamePath = page of one game ({id} is its id).
-     While store is empty nothing is sold yet and the app says "coming soon" in place of the buy buttons. */
+     server = the function that keeps credits and opened games,
+     pay = the shop's page that takes the payment for credits bought here (the player picks the number in the app
+           and pays there, so every sale is an order of the shop); while it is empty nothing is sold and the app
+           says "coming soon" in place of the buy button,
+     price = what credits cost, in cents: the first one, the share every next one costs of the one before, and the
+             least a credit may cost. The same numbers as in the shop (its theme, inc/credits.php): the shop charges
+             by its own, these only show the price here, so change both together. */
   account: {
     login: "https://meivi.bg/igri-vhod/",
     server: "https://gjmqkvzfoxgihsrliqrn.supabase.co/functions/v1/igri",
-    store: "",
-    shopPath: "",
-    gamePath: ""
+    pay: "https://meivi.bg/igri/plashtane/",
+    price: { first: 299, factor: 0.9, floor: 50 }
   },
 
   /* false = every game is open for everyone.

@@ -78,12 +78,84 @@
     st.busy = false; st.sure = ""; redraw();
   }
 
+  /* ---------- buying credits ----------
+     The player picks here how many credits they want and sees what they cost; the payment itself is on a page of
+     the shop (config.js: account.pay), so that every sale is an order of the shop. This phone goes there with the
+     number, its session (the shop asks the games' server whose it is) and the address to come back to, and returns
+     as …/?kupeno=<credits>. The credits arrive on the server a moment after the payment, so the app asks for them
+     a few times. While account.pay is empty nothing is sold: in place of the "buy" button stands "coming soon".
+     The prices (account.price) are the shop's own rule, repeated here only to show them: the shop charges by its own. */
+  const P = A.price || null;
+  /* A local copy of the app may be pointed at a local copy of the shop: ?plashtane=http://localhost:<port>/igri/plashtane/ */
+  const PAY = (() => {
+    let v = null;
+    try { v = new URLSearchParams(location.search).get("plashtane"); if (v) sessionStorage.setItem("meivi.plashtane", v); else v = sessionStorage.getItem("meivi.plashtane"); } catch (e) {}
+    return v && location.hostname === "localhost" && /^http:\/\/localhost:\d+\//.test(v) ? v : A.pay || "";
+  })();
+  const canBuy = () => !!(PAY && P && P.first > 0);
+  const priceOf = n => { let sum = 0; for (let k = 0; k < n; k++) sum += Math.max(P.floor, P.first * Math.pow(P.factor, k)); return Math.round(sum); };
+  /* the most credits one purchase may hold: what all the games cost together */
+  const maxBuy = () => Math.max(1, (MEIVI.app && MEIVI.app.gameKeys ? MEIVI.app.gameKeys() : []).reduce((sum, k) => sum + cost(k), 0));
+  const buy = (label, n) => canBuy() ? `<button class="btn" data-act="a-buy" data-n="${Math.max(1, n || 1)}">${esc(label)}</button>` : "";
+  const soon = () => canBuy() ? "" : `<p class="note soon">${esc(X.buySoon)}</p>`;
+  function buySheet() {
+    const b = st.buy, B = X.buy, max = maxBuy(), n = Math.min(b.n, max), total = priceOf(n), saved = n * P.first - total;
+    const quick = [1, 5, 10, 20, max].filter((q, i, all) => q <= max && all.indexOf(q) === i);
+    return `<div class="sheet rsheet" data-act="a-buyclose"><div role="dialog" aria-label="${esc(B.title)}">
+      <h1 class="rsheet-h">${esc(B.title)}</h1>
+      <p class="note">${esc(B.lead)}</p>
+      <div class="bstep"><button data-act="a-buystep" data-v="-1" aria-label="${esc(B.less)}" ${n <= 1 ? "disabled" : ""}>−</button><b aria-live="polite">${n}</b><button data-act="a-buystep" data-v="1" aria-label="${esc(B.more)}" ${n >= max ? "disabled" : ""}>+</button></div>
+      <div class="bquick" role="group" aria-label="${esc(B.quick)}">${quick.map(q => `<button data-act="a-buyset" data-v="${q}" aria-pressed="${q === n}">${esc(q === max ? B.all(q) : q)}</button>`).join("")}</div>
+      <section class="bsum">
+        <p><span>${esc(B.each)}</span><b>${esc(X.money(Math.round(total / n)))}</b></p>
+        <p class="btotal"><span>${esc(B.total(n))}</span><b>${esc(X.money(total))}</b></p>
+        <p class="bsave">${esc(saved > 0 ? B.save(X.money(saved)) : B.hint)}</p>
+      </section>
+      <button class="btn" data-act="a-buypay" ${b.busy ? "disabled" : ""}>${esc(b.busy ? B.going : B.pay(X.money(total)))}</button>
+      <p class="note bwhere">${esc(B.where)}</p>
+      <button class="btn ghost" data-act="a-buyclose">${esc(X.close)}</button>
+    </div></div>`;
+  }
+  /* Off to the shop's payment page. What the player had is remembered, to see the new credits arrive afterwards. */
+  function pay() {
+    const b = st.buy; if (!b || b.busy || !st.token) return;
+    const f = document.createElement("form");
+    f.method = "post"; f.action = PAY; f.hidden = true;
+    [["broy", Math.min(b.n, maxBuy())], ["token", st.token], ["nazad", HERE]].forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.appendChild(i); });
+    box(sessionStorage, "meivi.buy", JSON.stringify({ n: b.n, had: st.account ? st.account.credits : 0 }));
+    b.busy = true;
+    document.body.appendChild(f); f.submit();
+  }
+  /* Back from the payment page: the credits are asked for until they show up (the shop tells the server right after
+     the payment, which takes a moment), for half a minute at most. */
+  function arrive(n) {
+    let p = null; try { p = JSON.parse(box(sessionStorage, "meivi.buy") || "null"); } catch (e) {}
+    box(sessionStorage, "meivi.buy", null);
+    if (!p || !st.token) return;   /* nobody left this phone to pay: the address was typed or shared */
+    st.paid = { n, state: "wait" }; st.buy = null;
+    let tries = 0;
+    const ask = async () => {
+      tries++;
+      try { st.account = (await api("me")).account; save(); } catch (e) {}
+      if (!st.paid) return;
+      if (st.account && st.account.credits > p.had) st.paid.state = "done";
+      else if (tries >= 15) st.paid.state = "late";
+      else setTimeout(ask, 2000);
+      repaint();
+    };
+    ask();
+  }
+  function paidSheet() {
+    const p = st.paid, B = X.buy, done = p.state === "done";
+    return `<div class="sheet rsheet" data-act="a-paidclose"><div role="dialog" aria-label="${esc(B.title)}">
+      <div class="bpaid"><span class="coin big${p.state === "wait" ? " spin" : ""}" aria-hidden="true"></span>
+        <h1 class="rsheet-h">${esc(done ? B.added(p.n) : p.state === "late" ? B.lateTitle : B.waitTitle)}</h1>
+        <p class="note">${esc(done ? X.youHave(st.account.credits) : p.state === "late" ? B.late : B.wait)}</p></div>
+      ${p.state === "wait" ? "" : `<button class="btn" data-act="a-paidclose">${esc(done ? B.great : X.close)}</button>`}
+    </div></div>`;
+  }
+
   /* ---------- what is drawn ---------- */
-  /* Where credits and games are bought. While account.store is empty nothing is sold yet: in place of the
-     "buy" buttons stands one line, "coming soon". */
-  const shop = path => A.store ? A.store + (path || A.shopPath || "") : "";
-  const buy = (label, path, cls) => shop(path) ? `<a class="btn${cls || ""}" href="${esc(shop(path))}" target="_blank" rel="noopener">${esc(label)}</a>` : "";
-  const soon = () => A.store ? "" : `<p class="note soon">${esc(X.buySoon)}</p>`;
   /* The small button on the first screen. */
   function button() {
     return st.account ? `<button class="wallet" data-act="a-open" aria-label="${esc(X.title + ": " + X.credits(st.account.credits))}"><span class="coin" aria-hidden="true"></span><b>${esc(st.account.credits)}</b><i class="wsep" aria-hidden="true"></i><small>${esc(X.profile)}</small></button>`
@@ -91,18 +163,20 @@
   }
   /* In place of "start": what a player must do to open a locked game. */
   function gate(key, back) {
-    const c = cost(key), a = st.account, game = buy(X.buyGame, A.gamePath && key[0] === "s" ? A.gamePath.replace("{id}", key.slice(2)) : "", " ghost");
+    const c = cost(key), a = st.account;
     const head = `<p class="flash">🔒 ${esc(X.locked)}</p>${st.error ? `<p class="flash">${esc(st.error)}</p>` : ""}`;
-    if (!a) return `<section class="stack gate">${head}<p class="note">${esc(A.store ? X.signInToPlay : X.signInToUnlock)}</p>
-      <button class="btn" data-act="a-in" data-back="${esc(back || "")}">${esc(X.signIn)}</button>${game}</section>`;
+    if (!a) return `<section class="stack gate">${head}<p class="note">${esc(X.signInToUnlock)}</p>
+      <button class="btn" data-act="a-in" data-back="${esc(back || "")}">${esc(X.signIn)}</button></section>`;
     if (a.credits >= c) return `<section class="stack gate">${head}
       <button class="btn" data-act="a-unlock" data-g="${esc(key)}" ${st.busy ? "disabled" : ""}>${esc(st.sure === key ? X.sure : X.unlockWith(c))}</button>
       <p class="note">${esc(X.youHave(a.credits))}</p></section>`;
     return `<section class="stack gate">${head}<p class="note">${esc(X.needMore(c, a.credits))}</p>
-      ${buy(X.buyCredits)}${game}${soon()}</section>`;
+      ${buy(X.buyCredits, c - a.credits)}${soon()}</section>`;
   }
   /* The account window. */
   function overlay() {
+    if (st.paid) return paidSheet();
+    if (st.buy && st.account && canBuy()) return buySheet();
     if (!st.sheet || !st.account) return "";
     const a = st.account, C = X.cashback, k = a.cashback;
     const initial = (a.email || "?").trim()[0] || "?";
@@ -140,6 +214,12 @@
     if (act === "a-open") { st.sheet = true; refresh(); return true; }
     if (act === "a-close") { if (b.classList.contains("sheet") && target !== b) return false; st.sheet = false; return true; }
     if (act === "a-out") { signOut(); return true; }
+    if (act === "a-buy") { st.buy = { n: Math.min(maxBuy(), Math.max(1, +b.dataset.n || 1)), busy: false }; st.sheet = false; return true; }
+    if (act === "a-buyclose") { if ((b.classList.contains("sheet") && target !== b) || (st.buy && st.buy.busy)) return false; st.buy = null; return true; }
+    if (act === "a-buystep" && st.buy) { st.buy.n = Math.min(maxBuy(), Math.max(1, st.buy.n + (+b.dataset.v || 0))); return true; }
+    if (act === "a-buyset" && st.buy) { st.buy.n = Math.min(maxBuy(), Math.max(1, +b.dataset.v || 1)); return true; }
+    if (act === "a-buypay") { pay(); return true; }
+    if (act === "a-paidclose") { if ((b.classList.contains("sheet") && target !== b) || (st.paid && st.paid.state === "wait")) return false; st.paid = null; return true; }
     if (act === "a-star" || act.startsWith("a-op")) return ratingClick(act, b, target);
     if (act === "a-unlock") { const key = b.dataset.g; if (st.sure !== key) { st.sure = key; return true; } unlock(key); return true; }
     return false;
@@ -147,6 +227,8 @@
   /* Opening the app: coming back from the shop's sign-in page, or simply asking the server what is new. */
   function boot() {
     let h; try { h = new URLSearchParams(location.hash.slice(1)); } catch (e) { return; }
+    /* back from the shop's payment page */
+    try { const n = parseInt(new URLSearchParams(location.search).get("kupeno"), 10); if (n > 0) { history.replaceState(null, "", HERE); arrive(n); } } catch (e) {}
     const done = back => { st.busy = false; if (back && MEIVI.app.open) MEIVI.app.open(back); else redraw(); };
     const fail = () => { st.busy = false; st.error = X.failed; redraw(); };
     if (h.get("code") && h.get("state") && box(sessionStorage, "meivi.signin")) {
@@ -260,6 +342,9 @@
     }
     return false;
   }
+
+  /* The phone's "back" from the payment page brings the app back as it was left: the button works again. */
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("pageshow", e => { if (e.persisted && st.buy && st.buy.busy) { st.buy.busy = false; redraw(); } });
 
   window.MACC = { button, gate, overlay, click, boot, locked, owns, state: st, loadRatings, cardStars, gameRating, ratingSheet, score };
 })();

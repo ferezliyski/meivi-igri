@@ -674,6 +674,24 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .cbk-got{font-size:13.5px;font-weight:700;color:#B8700C}
 .gate{background:rgba(255,255,255,.72);border-radius:24px;padding:16px}
 .gate a.btn,.sheet a.btn{display:block;text-align:center;text-decoration:none}
+/* the window where credits are bought: minus / number / plus, quick choices, the sum */
+.bstep{display:flex;align-items:center;justify-content:center;gap:18px}
+.bstep button{width:56px;height:56px;border:0;border-radius:50%;background:var(--surface);box-shadow:var(--sh);color:var(--ink);font-size:28px;line-height:1;font-weight:700}
+.bstep button:disabled{opacity:.35;box-shadow:none}
+.bstep b{min-width:84px;text-align:center;font-size:54px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.bquick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.bquick button{border:0;border-radius:999px;padding:10px 16px;background:var(--surface);box-shadow:var(--sh);color:var(--ink);font-weight:700;font-size:14.5px}
+.bquick button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.bsum{background:var(--surface);border-radius:24px;box-shadow:var(--sh);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.bsum p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
+.bsum .btotal{font-size:17px;font-weight:700}
+.bsum .btotal b{font-size:24px}
+.bsum .bsave{justify-content:center;color:var(--mint);font-weight:700;font-size:14px}
+.sheet .note.bwhere{text-align:center;font-size:13.5px}
+.bpaid{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:8px 0}
+.bpaid .coin.spin{animation:bcoin 1.1s linear infinite}
+@keyframes bcoin{to{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.bpaid .coin.spin{animation:none}}
 .gate .note.soon,.sheet .note.soon{display:block;margin:0;padding:12px 14px;border:1px dashed rgba(0,0,0,.22);border-radius:16px;text-align:center;font-weight:600}
 /* A locked game is a little grey, so that the games a player owns stand out. */
 .tile.locked{filter:grayscale(.9);opacity:.68;box-shadow:0 6px 16px -12px rgba(60,40,40,.35)}
@@ -795,7 +813,7 @@ textarea{font:inherit;color:inherit}
 <script>
   /* One label for the whole release. Change it whenever any file below changes,
      so that no phone mixes old and new files. */
-  var MEIVI_RELEASE = "2026-11-28k";
+  var MEIVI_RELEASE = "2026-11-29a";
   document.write(["config.js", "catalog.js"].map(function (f) { return '<script src="' + f + '?v=' + MEIVI_RELEASE + '"><\/script>'; }).join(""));
 </script>
 <script>

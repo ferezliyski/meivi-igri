@@ -344,7 +344,7 @@ function viewSetup(){
   ${data === "fail" ? `<p class="flash" style="text-align:left">${T.loadFailed}</p>` : ""}
   ${window.MACC && MACC.locked("s:" + g.id) ? MACC.gate("s:" + g.id, "s:" + g.id)
     : data === "fail" ? `<button class="btn" data-act="data-retry">${T.retry}</button>`
-    : `<button class="btn" data-act="start" ${ok ? "" : "disabled"}>${data === "wait" ? T.loading : g.adult ? T.startAdult : T.start}</button>`}`;
+    : `<button class="btn" data-act="start" ${ok ? "" : "disabled"}>${data === "wait" ? T.loading : g.adult ? T.startAdult : T.start}</button>`}${window.MACC ? MACC.overlay() : ""}`;
 }
 
 /* ---------- Shared parts ---------- */
