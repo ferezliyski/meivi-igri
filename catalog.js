@@ -91,7 +91,9 @@ MEIVI.catalog.multi = [
   { id: "mole", icon: "🕵️", color: "hot", min: 3, max: 10, ready: true, data: ["multi/mole-words"] },
   { id: "conquer", icon: "🗺️", color: "sky", min: 3, max: 8, ready: true, draw: ["multi/conquer-map"], data: ["games/quiz-data"] },
   { id: "whoofus", icon: "👉", color: "gold", min: 3, max: 10, ready: true },
-  { id: "bomb", icon: "💣", color: "mint", min: 3, max: 10, ready: true },
+  /* "bomb" and "detectives" are held back since 2026-11-30 (the owner wants changes in them first): with
+     ready: false they stand under "Очаквайте", cannot be opened or unlocked; set it back to true to return them. */
+  { id: "bomb", icon: "💣", color: "mint", min: 3, max: 10, ready: false },
   /* from five */
-  { id: "detectives", icon: "🔎", color: "lilac", min: 5, max: 10, ready: true }
+  { id: "detectives", icon: "🔎", color: "lilac", min: 5, max: 10, ready: false }
 ];
