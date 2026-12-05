@@ -4,7 +4,7 @@
    build its sentence its own way. Names arrive ready to show (already safe, sometimes in bold). */
 MEIVI.ui = {
   title: "Игри от Meivi",
-  brand: "Дигитални игри",
+  brand: "Мобилни игри",
   loadError: message => "Грешка при зареждане: " + message,
 
   /* ---------- first screen: one phone or several ---------- */
